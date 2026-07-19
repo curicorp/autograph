@@ -2,9 +2,6 @@
 
 In order to verify that the graph is indeed a DAG, I'm using a cycle detection with depth first search:
 
-https://www.geeksforgeeks.org/topological-sorting/?ref=header_outind
-https://www.geeksforgeeks.org/detect-cycle-in-directed-graph-using-topological-sort
-
 A graph contains a cycle if it has a back edge. A back edge occurs in two situations:
 
 1. When a node has an edge pointing to itself (a self-loop)

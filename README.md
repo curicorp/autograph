@@ -23,7 +23,7 @@ Autograph is designed for simplicity and fast feedback loops. It provides a bird
 
 ## Install
 
-This project is still early on in development and as such we don't have dedicated release binaries yet.
+This project is still early on in development and as such we don't have a dedicated release version yet.
 
 If you do want to try it out, the pre-requisites are:
 
