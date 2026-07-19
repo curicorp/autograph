@@ -33,10 +33,10 @@ If you do want to try it out, the pre-requisites are:
   - This is for the proxying front-end requests to the backend Go API. This project is using [2.11.4](https://github.com/caddyserver/caddy/releases/tag/v2.11.4).
 - Make a desired installation folder to put all of the autograph installation in e.g. ~/.local/share/autograph`
 - git clone the project
-- in `src/back-end/src/`: `go build -v -gcflags='-N -l' -o autograph`
-- in `src/front-end/src`: `npm run build`
+  - in `src/back-end/src/`: `go build -v -gcflags='-N -l' -o autograph`
+  - in `src/front-end/src`: `npm run build`
 - In your chosen directory run three separate processes:
-  - `./autograph`
+  - `ENVIRONMENT=production ./autograph`
   - `./caddy run --config Caddyfile`
   - `node ./index.js`
 
