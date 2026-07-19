@@ -35,8 +35,8 @@ If you do want to try it out, the pre-requisites are:
 - git clone the project
   - in `src/back-end/src/`: `go build -v -gcflags='-N -l' -o autograph`
   - in `src/front-end/src`: `npm run build`
-- In your chosen directory run three separate processes:
-  - `ENVIRONMENT=production ./autograph`
+- In your chosen directory run three separate processes (if you specify a custom directory use `OUTPUT_DIR`):
+  - `ENVIRONMENT=production./autograph`
   - `./caddy run --config Caddyfile`
   - `node ./index.js`
 
