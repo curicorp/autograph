@@ -1,0 +1,6 @@
+__debug**
+**/*.db
+**/*.db*
+.codex
+**/autograph-output/**
+ezbuild

@@ -1,0 +1,183 @@
+# One shared buildkitd + N DinD instances + shared containerd image store
+#
+# Architecture:
+#   buildkit   : single moby/buildkit daemon on the HOST network,
+#                tcp://0.0.0.0:1234. ONLY writer to /var/lib/buildkit.
+#   containerd : single standalone containerd daemon. Its content store +
+#                overlayfs snapshotter back the IMAGE store for every dind.
+#                ONLY writer to /var/lib/containerd.
+#   dind-N     : independent docker:29-dind daemons pointed at the shared
+#                containerd with --containerd and containerd-snapshotter enabled.
+#
+# Critical namespace/path details:
+#   * Do NOT share /var/lib/docker between DinDs; each daemon gets an isolated
+#     --data-root under /var/lib/dind-data/<dind-name>.
+#   * containerd/runc must still be able to resolve each daemon's data-root and
+#     exec-root paths, so /var/lib/dind-data and /var/lib/dind-run are shared
+#     bind mounts with rshared propagation.
+#   * dockerd and containerd must share a PID namespace, otherwise dockerd tries
+#     to bind mount /proc/<pid>/ns/net for a PID it cannot see. Each dind uses
+#     pid: "service:containerd".
+#   * Any path that a nested `docker run -v SRC:DST` uses from inside a DinD must
+#     also exist at the same path in containerd's mount namespace. For this
+#     compose prototype, . is mounted as /workspace in containerd and both DinDs,
+#     so nested bind mounts from /workspace/... work.
+#
+# Usage:
+#   mkdir -p .dind-shared/data .dind-shared/run
+#   docker compose -f docker-compose-dind.yml up -d
+#   docker compose -f docker-compose-dind.yml exec dind-1 sh -lc \
+#     'cd /workspace && docker buildx build --load -t test:latest -f test.Dockerfile .'
+#   docker compose -f docker-compose-dind.yml exec dind-2 sh -lc \
+#     'docker image ls test:latest && docker run --rm test:latest /bin/sh -lc "echo ok"'
+#   docker compose -f docker-compose-dind.yml exec dind-2 sh -lc \
+#     'echo hi > /workspace/bind-test.txt && docker run --rm -v /workspace/bind-test.txt:/mnt/bind-test.txt:ro test:latest /bin/cat /mnt/bind-test.txt'
+#
+# Insecure variant: DOCKER_TLS_CERTDIR="" + --tls=false on every dind daemon,
+# and buildkitd listens on 0.0.0.0:1234 with no TLS.
+# Do NOT expose 1234/2375 to untrusted networks.
+
+services:
+  buildkit:
+    image: moby/buildkit:v0.30.0
+    privileged: true
+    network_mode: host
+    command:
+      - --addr
+      - tcp://0.0.0.0:1234
+    volumes:
+      - buildkit-data:/var/lib/buildkit
+    healthcheck:
+      test: ["CMD", "buildctl", "--addr", "tcp://localhost:1234", "debug", "workers"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+      start_period: 1s
+    restart: unless-stopped
+
+  containerd:
+    image: docker:29-dind
+    privileged: true
+    entrypoint: ["containerd"]
+    command:
+      - --address=/run/containerd/containerd.sock
+      - --root=/var/lib/containerd
+      - --state=/run/containerd
+    volumes:
+      # Single shared image store. containerd is the sole writer.
+      - containerd-data:/var/lib/containerd
+      - containerd-state:/run/containerd
+
+      # containerd/runc must see per-dind data-root and exec-root paths.
+      - type: bind
+        source: ./.dind-shared/data
+        target: /var/lib/dind-data
+        bind:
+          propagation: rshared
+      - type: bind
+        source: ./.dind-shared/run
+        target: /var/lib/dind-run
+        bind:
+          propagation: rshared
+
+      # Required for nested docker bind mounts such as:
+      #   docker run -v /workspace/file:/mnt/file ...
+      - .:/workspace
+    healthcheck:
+      test: ["CMD", "ctr", "--address", "/run/containerd/containerd.sock", "version"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+      start_period: 1s
+    restart: unless-stopped
+
+  dind-1:
+    image: docker:29-dind
+    privileged: true
+    pid: "service:containerd"
+    environment:
+      DOCKER_TLS_CERTDIR: ""
+      BUILDX_BUILDER: shared
+      BUILDX_GIT_INFO: "false"
+    command:
+      - --host=tcp://0.0.0.0:2375
+      - --tls=false
+      - --bip=172.30.0.1/16
+      - --containerd=/run/containerd/containerd.sock
+      - --feature=containerd-snapshotter=true
+      - --data-root=/var/lib/dind-data/dind-1
+      - --exec-root=/var/lib/dind-run/dind-1
+    expose:
+      - "2375"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./src/back-end/src/container/current:/root/.docker/buildx/current:ro
+      - ./src/back-end/src/container/shared:/root/.docker/buildx/instances/shared:ro
+      - .:/workspace
+      - containerd-state:/run/containerd
+      - containerd-data:/var/lib/containerd
+      - type: bind
+        source: ./.dind-shared/data
+        target: /var/lib/dind-data
+        bind:
+          propagation: rshared
+      - type: bind
+        source: ./.dind-shared/run
+        target: /var/lib/dind-run
+        bind:
+          propagation: rshared
+    depends_on:
+      buildkit:
+        condition: service_healthy
+      containerd:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dind-2:
+    image: docker:29-dind
+    privileged: true
+    pid: "service:containerd"
+    environment:
+      DOCKER_TLS_CERTDIR: ""
+      BUILDX_BUILDER: shared
+      BUILDX_GIT_INFO: "false"
+    command:
+      - --host=tcp://0.0.0.0:2375
+      - --tls=false
+      - --bip=172.31.0.1/16
+      - --containerd=/run/containerd/containerd.sock
+      - --feature=containerd-snapshotter=true
+      - --data-root=/var/lib/dind-data/dind-2
+      - --exec-root=/var/lib/dind-run/dind-2
+    expose:
+      - "2375"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./src/back-end/src/container/current:/root/.docker/buildx/current:ro
+      - ./src/back-end/src/container/shared:/root/.docker/buildx/instances/shared:ro
+      - .:/workspace
+      - containerd-state:/run/containerd
+      - containerd-data:/var/lib/containerd
+      - type: bind
+        source: ./.dind-shared/data
+        target: /var/lib/dind-data
+        bind:
+          propagation: rshared
+      - type: bind
+        source: ./.dind-shared/run
+        target: /var/lib/dind-run
+        bind:
+          propagation: rshared
+    depends_on:
+      buildkit:
+        condition: service_healthy
+      containerd:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  buildkit-data:
+  containerd-data:
+  containerd-state:

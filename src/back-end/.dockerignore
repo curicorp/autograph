@@ -1,0 +1,4 @@
+__debug**
+**/*.db
+**/*.db*
+**/autograph-output/**

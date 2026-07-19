@@ -1,0 +1,5 @@
+FROM ubuntu
+
+WORKDIR /usr/src/app
+
+COPY ./test.sh .

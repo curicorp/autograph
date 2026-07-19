@@ -1,0 +1,1 @@
+{"Name":"shared","Driver":"remote","Nodes":[{"Name":"shared0","Endpoint":"tcp://host.docker.internal:1234","Platforms":null,"DriverOpts":{"default-load":"true"},"Flags":null,"Files":null}],"Dynamic":false}

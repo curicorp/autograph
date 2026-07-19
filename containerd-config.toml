@@ -1,0 +1,14 @@
+version = 2
+
+root = "/var/lib/containerd"
+state = "/run/containerd"
+
+[grpc]
+  address = "/run/containerd/containerd.sock"
+
+[plugins."io.containerd.grpc.v1.cri"]
+  # disable CRI - dockerd will drive containerd directly
+  disable = true
+
+[plugins."io.containerd.snapshotter.v1.overlayfs"]
+  root_path = "/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs"

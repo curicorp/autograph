@@ -1,0 +1,20 @@
+services:
+  test:
+    image: docker:cli
+    command:
+      - docker
+      - build
+      - -t
+      - test
+      - -f
+      - /tmp/Dockerfile
+      - /tmp
+    volumes:
+      - ${DOCKER_SOCKET}:/var/run/docker.sock
+      - ./docker-inception.test.Dockerfile:/tmp/Dockerfile
+    networks:
+      - docker-inception-net
+
+networks:
+  docker-inception-net:
+    driver: bridge

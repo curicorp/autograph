@@ -1,0 +1,139 @@
+:root {
+	--font-size-8: 8px;
+	--font-size-10: 10px;
+	--font-size-12: 12px;
+	--font-size-14: 14px;
+	--font-size-16: 16px;
+	--font-size-18: 18px;
+	--font-size-20: 20px;
+	--font-size-24: 24px;
+	--font-size-30: 30px;
+	--font-size-36: 36px;
+	--font-size-48: 48px;
+	--rounded-corner-0: 0px;
+	--rounded-corner-1: 1px;
+	--rounded-corner-2: 2px;
+	--rounded-corner-4: 4px;
+	--rounded-corner-8: 8px;
+	--rounded-corner-12: 12px;
+	--rounded-corner-16: 16px;
+	--space-0: 0px;
+	--space-4: 4px;
+	--space-8: 8px;
+	--space-12: 12px;
+	--space-16: 16px;
+	--space-24: 24px;
+	--space-32: 32px;
+	--space-48: 48px;
+	--space-64: 64px;
+	--space-96: 96px;
+
+	--color-black: #141414;
+	--color-modal-backdrop-white: #ffffff;
+	--color-modal-text: #f8f8f8;
+	--color-canvas: #fffafa;
+	--color-white: #fffafa;
+	--color-off-white: #e9e3d8;
+	--color-warm-white: #faf8f6;
+	--color-grey: #e6e2de;
+	--color-yellow-saturated: #eedb1a;
+	--color-yellow: #b7a05a;
+	--color-dark-blue: #2f5568;
+	--color-teal: #6b878b;
+	--color-uplifted-teal: #68989a;
+	--color-action-1: #c5d1c0;
+	--color-action-2: #d69a8a;
+	--color-action-3: #d8c3a5;
+	--color-action-4: #9a8f75;
+	--color-action-5: #c28b54;
+	--color-action-6: #6f8a8d;
+	--color-action-7: #7a8b75;
+	--color-failed: #d69a8a;
+	--color-success: #c5d1c0;
+	--color-dark-grey: #707070;
+	--color-purple: #8a7a8b;
+	--color-node: #c7bfb6;
+	--color-node-lighter: #d7d1cb;
+	--color-node-running: #d8c3a5;
+	--color-node-failed: #d47465;
+	--color-node-completed: #8fad5f;
+
+	--background-color: var(--color-white);
+	--border-width-1: 1px solid var(--color-black);
+	--box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+#root {
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	margin: 0;
+}
+
+body {
+	margin: 0px;
+	padding: 0px;
+}
+
+.no-highlight {
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+}
+
+.force-allow-highlight {
+	-webkit-user-select: auto !important;
+	-moz-user-select: auto !important;
+	-ms-user-select: auto !important;
+	user-select: auto !important;
+}
+
+:root {
+	--font-heading: 'Inter';
+	--font-body: 'Nunito';
+	--font-handwrite: 'Gaegu';
+}
+
+h1 {
+	font-size: var(--font-size-48);
+}
+
+h2 {
+	font-size: var(--font-size-36);
+}
+
+h3 {
+	font-size: var(--font-size-24);
+}
+
+h4 {
+	font-size: var(--font-size-18);
+}
+
+h5 {
+	font-size: var(--font-size-14);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-family: var(--font-heading);
+	margin: 0;
+	padding: 0;
+}
+
+body {
+	font-family: var(--font-body);
+}
+
+span {
+	font-family: var(--font-body);
+}
+
+em {
+	font-size: var(--font-size-14);
+}

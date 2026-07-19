@@ -1,0 +1,110 @@
+services:
+  proxy:
+    image: ronanquigley/autograph:proxy
+    pull_policy: never
+    build:
+      context: ./
+      dockerfile: caddy.Dockerfile
+      args:
+        CONFIG: Caddyfile.test
+    ports:
+      - "3334:3334"
+    networks:
+      ezbuild-net:
+        aliases:
+          # Consistent hostname reachable from both the host browser (via /etc/hosts)
+          # and from inside the docker network (via this alias)
+          # this is so playwright can go to ezbuild.test and a human can go to the same hostname without CORS errors.
+          # note: this assumes the host has 127.0.0.1 ezbuild.test in /etc/hosts
+          - ezbuild.test
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    volumes:
+      - ./Caddyfile.test:/etc/caddy/Caddyfile
+
+  backend:
+    image: ronanquigley/autograph:backend
+    pull_policy: never
+    build:
+      context: ./src/back-end
+      dockerfile: backend.Dockerfile
+    ports:
+      - "8081:8080"
+    networks:
+      - ezbuild-net
+    environment:
+      ENVIRONMENT: development
+      SOCKET: $DOCKER_SOCKET
+      # the backend code uses UserHomeDir() by default, but we must opt out and use an explicit env var since we're testing autograph
+      # which then spins up containers, which then bind mount from host to container. See comment below
+      OUTPUT_DIR: $HOME/.local/share/autograph
+    volumes:
+      - $DOCKER_SOCKET:/var/run/docker.sock
+      # NOTE: we have to mount the host filesystem into the exact same path as the inner container
+      # otherwise the containers spun up by the inner container that mount the filesystem will have blank folders.
+      # This is a fudge for the initial version and we can revisit the whole Docker setup later when we're making it secure
+      - $HOME/.local/share/autograph/builds:/$HOME/.local/share/autograph/builds
+    privileged: true
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 5s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    image: ronanquigley/autograph:frontend
+    pull_policy: never
+    build:
+      context: ./src/front-end
+      dockerfile: frontend.Dockerfile
+    ports:
+      - "3001:3000"
+    networks:
+      - ezbuild-net
+    environment:
+      NODE_ENV: production
+      # PUBLIC_PROXY_URL is injected into the browser bundle at runtime via SvelteKit's /_app/env.js.
+      # It is ONLY used by the browser (client-side fetches), so it must use the same host+port
+      # that both host browsers and in-network browsers can resolve.
+      # SSR fetches use BACKEND_URL below instead, which travels over the internal docker network.
+      PUBLIC_PROXY_URL: http://ezbuild.test:3334
+      # Backend is reached over the docker network by service name (server-side `SSR only)
+      BACKEND_URL: http://backend:8080
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 5s
+      timeout: 10s
+      retries: 3
+
+  playwright-ci:
+    image: ronanquigley/autograph:playwright
+    pull_policy: never
+    build:
+      context: ./src/front-end
+      dockerfile: playwright.Dockerfile
+    networks:
+      - ezbuild-net
+    environment:
+      CI: "true"
+      # use the same url as the host
+      PLAYWRIGHT_BASE_URL: http://ezbuild.test:3334
+    volumes:
+      - $PWD/test-results:/app/test-results
+    command: ["--", "--workers", "2"]
+    depends_on:
+      proxy:
+        condition: service_started
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    privileged: true
+
+networks:
+  ezbuild-net:
+    driver: bridge

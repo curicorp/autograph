@@ -1,0 +1,17 @@
+{
+	admin off
+}
+
+:3334 {
+	# API requests -> Go backend (flush_interval -1 for SSE support)
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			flush_interval -1
+		}
+	}
+
+	# Default -> SvelteKit Node server
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

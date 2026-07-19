@@ -1,0 +1,22 @@
+{
+	admin off
+}
+
+:80 {
+	# SSE endpoint - disable buffering so events stream immediately
+	handle /api/events {
+		reverse_proxy 127.0.0.1:8080 {
+			flush_interval -1
+		}
+	}
+
+	# All other API requests
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# Default - SvelteKit Node server
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

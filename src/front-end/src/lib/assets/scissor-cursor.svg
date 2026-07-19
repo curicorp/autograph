@@ -1,0 +1,17 @@
+<!--
+  Scissor icon used as the hover cursor for cords. Dimensions tuned to fit
+  nicely inside a 24px cursor hotspot. `currentColor` makes it themeable if
+  ever rendered inline, but for cursor-url use the stroke is hard-coded.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <g fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Upper blade (open position) -->
+    <path d="M8.5 8.5 L20 14" />
+    <path d="M8.5 15.5 L20 10" />
+    <!-- Finger loops -->
+    <circle cx="6" cy="7" r="2.5" />
+    <circle cx="6" cy="17" r="2.5" />
+    <!-- Pivot -->
+    <circle cx="11" cy="12" r="1" fill="#000" />
+  </g>
+</svg>
